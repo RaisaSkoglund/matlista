@@ -10,23 +10,30 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#fff;--fg:#000;--muted:#333;--line:#000;--soft:#eee;--focus:#0040ff;--danger:#b00020}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--muted:#d6d6d6;--line:#fff;--soft:#1c1c1c;--focus:#8ab4ff;--danger:#ff6b6b}}
+:root{--bg:#fff;--fg:#000;--muted:#333;--line:#000;--soft:#eee;--focus:#0040ff;--danger:#b00020;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--fg:#fff;--muted:#d6d6d6;--line:#fff;--soft:#1c1c1c;--focus:#8ab4ff;--danger:#ff6b6b;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:28px;margin:8px 0 16px;font-weight:700;letter-spacing:-.01em}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:28px;margin:8px 0 8px;font-weight:700;letter-spacing:-.01em}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.who{font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:2px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px}
 button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .primary{background:var(--fg);color:var(--bg);font-weight:700}
-form{display:flex;gap:8px;margin-bottom:16px}
-input[type=text]{flex:1;min-width:0;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+form{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+input[type=text],input[type=email]{flex:1;min-width:0;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
 input::placeholder{color:var(--muted);opacity:1}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:8px}
+.tab{white-space:nowrap;min-height:40px;border-radius:999px;font-weight:600}
+.tab[aria-selected=true]{background:var(--fg);color:var(--bg);font-weight:700}
+.listactions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.filters[hidden]{display:none}
 .chip{min-height:36px;padding:0 12px;border-radius:999px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
 ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--line)}
@@ -41,74 +48,136 @@ li.done .text{text-decoration:line-through;color:var(--muted)}
 .icon{width:44px;padding:0;font-size:22px;line-height:1}
 .del{color:var(--danger);border-color:var(--danger)}
 .empty{padding:32px 8px;text-align:center;color:var(--muted)}
-.empty[hidden]{display:none}
 footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:20px 0;font-size:15px;color:var(--muted)}
 footer .actions{display:flex;gap:8px;flex-wrap:wrap}
 .hint{margin-top:24px;font-size:13px;color:var(--muted)}
 .panel{border:2px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px}
-.panel[hidden]{display:none}
 .panel h2{font-size:20px;margin:0 0 8px}
 .muted{color:var(--muted);font-size:14px;margin:0 0 12px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.linkout{width:100%;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:12px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.row.space{justify-content:space-between}
+.switch{min-width:88px;font-weight:700}
+.switch[aria-checked=true]{background:var(--fg);color:var(--bg)}
+.members{margin:0 0 12px}
+.members li{padding:8px 0}
+textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;color:inherit;resize:vertical;margin-bottom:12px}
+.parsehint{font-size:14px;color:var(--muted);margin:0 0 12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 </style>
 </head>
 <body>
 <main>
-  <h1>Matlista</h1>
+  <header class="top">
+    <h1>Matlista</h1>
+    <div class="top-actions">
+      <button id="themeBtn" type="button">Mörkt läge</button>
+      <button id="logoutBtn" type="button" hidden>Logga ut</button>
+    </div>
+  </header>
+  <p class="who" id="who"></p>
 
-  <form id="addForm" autocomplete="off">
-    <input id="newItem" type="text" placeholder="T.ex. Mjölk #mejeri" aria-label="Ny vara, använd #tagg för taggar" maxlength="200" enterkeyhint="done">
-    <button class="primary" type="submit">Lägg till</button>
-  </form>
+  <section class="panel" id="login" hidden aria-labelledby="loginTitle">
+    <h2 id="loginTitle">Logga in</h2>
+    <p class="muted">Vi skickar en kod till din e-post. Inget lösenord behövs.</p>
+    <form id="loginForm">
+      <input id="loginEmail" type="email" required placeholder="din@e-post.se" autocomplete="email" aria-label="E-post">
+      <button class="primary" type="submit">Skicka kod</button>
+    </form>
+    <form id="codeForm" hidden>
+      <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Koden från mailet" aria-label="Kod från mailet" maxlength="8">
+      <button class="primary" type="submit">Logga in</button>
+    </form>
+  </section>
 
-  <div class="filters" id="filters" role="group" aria-label="Filtrera på tagg" hidden></div>
+  <div id="app" hidden>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Inköpslistor"></div>
 
-  <ul id="list"></ul>
-  <div class="empty" id="empty" hidden></div>
-
-  <footer>
-    <span id="count"></span>
-    <div class="actions">
+    <div class="listactions" id="listActions">
       <button id="shareBtn" type="button">Dela</button>
-      <button id="clearDone" type="button">Rensa klara</button>
-      <button id="clearAll" type="button" class="del">Töm listan</button>
+      <button id="renameBtn" type="button">Byt namn</button>
+      <button id="pasteBtn" type="button">Klistra in lista</button>
+      <button id="deleteListBtn" type="button" class="del">Ta bort lista</button>
     </div>
-  </footer>
 
-  <section class="panel" id="sharePanel" aria-labelledby="shareTitle" hidden>
-    <h2 id="shareTitle">Dela listan</h2>
-    <p class="muted">Delar bara varor som inte är klara.</p>
-    <div class="row">
-      <button type="button" id="shareText" class="primary">Skicka text</button>
-      <button type="button" id="copyLink">Kopiera länk</button>
-      <button type="button" id="closeShare">Stäng</button>
-    </div>
-    <input type="text" id="linkOut" class="linkout" readonly aria-label="Delningslänk" hidden>
-    <p class="muted">Den som öppnar länken kan lägga till varorna i sin egen lista.</p>
-  </section>
+    <form id="addForm" autocomplete="off">
+      <input id="newItem" type="text" placeholder="T.ex. Mjölk #mejeri" aria-label="Ny vara, använd #tagg för taggar" maxlength="200" enterkeyhint="done">
+      <button class="primary" type="submit">Lägg till</button>
+    </form>
 
-  <section class="panel" id="incomingPanel" aria-labelledby="inTitle" hidden>
-    <h2 id="inTitle">Lista delad med dig</h2>
-    <p class="muted" id="inText"></p>
-    <div class="row">
-      <button type="button" id="importYes" class="primary">Lägg till i min lista</button>
-      <button type="button" id="importNo">Avbryt</button>
-    </div>
-  </section>
+    <section class="panel" id="pastePanel" hidden aria-labelledby="pasteTitle">
+      <div class="row space">
+        <h2 id="pasteTitle">Klistra in lista</h2>
+        <button id="closePaste" type="button">Stäng</button>
+      </div>
+      <p class="muted">Skriv eller klistra in text. En ny vara börjar efter komma, radbrytning, kolon, punkt eller semikolon. Bullets och nummer tas bort automatiskt. Taggar med # fungerar också.</p>
+      <textarea id="pasteText" aria-label="Text med varor" placeholder="Mjölk #mejeri, bröd, 2 ägg:&#10;Smör&#10;Ost. Bananer #frukt"></textarea>
+      <p class="parsehint" id="pasteHint"></p>
+      <div class="row">
+        <button id="pasteAdd" type="button" class="primary">Lägg till i listan</button>
+        <button id="pasteCancel" type="button">Avbryt</button>
+      </div>
+    </section>
 
-  <p class="hint">Sparas i den här webbläsaren tills du tar bort varor. Skriv #tagg i texten för att tagga, t.ex. #frukt #middag. Tryck på en tagg för att filtrera. Tryck på texten för att ändra den.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filtrera på tagg" hidden></div>
+
+    <ul id="list"></ul>
+    <div class="empty" id="empty" hidden></div>
+
+    <footer>
+      <span id="count"></span>
+      <div class="actions">
+        <button id="clearDone" type="button">Rensa klara</button>
+        <button id="clearAll" type="button" class="del">Töm listan</button>
+      </div>
+    </footer>
+
+    <section class="panel" id="sharePanel" hidden aria-labelledby="shareTitle">
+      <div class="row space">
+        <h2 id="shareTitle">Dela lista</h2>
+        <button id="closeShare" type="button">Stäng</button>
+      </div>
+      <div class="row space">
+        <span>Delad</span>
+        <button id="shareSwitch" type="button" role="switch" aria-checked="false" class="switch">Av</button>
+      </div>
+      <p class="muted" id="shareNote"></p>
+      <form id="addMemberForm" hidden>
+        <input id="memberEmail" type="email" placeholder="Din familjs e-post" autocomplete="off" aria-label="E-post till person som ska få delas med">
+        <button class="primary" type="submit">Lägg till</button>
+      </form>
+      <ul class="members" id="memberList"></ul>
+      <p class="muted" id="memberEmpty" hidden></p>
+      <p class="muted">Personen ser listan när hen loggar in med samma e-post.</p>
+    </section>
+
+    <p class="hint">Varor synkas automatiskt mellan alla som har tillgång till listan. Skriv #tagg i texten för att tagga. Tryck på en tagg för att filtrera. Tryck på texten för att ändra den.</p>
+  </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
-  const KEY = 'matlista.v1';
+  const SB_URL = 'https://lyyqxwzercwnnppslemn.supabase.co';
+  const SB_KEY = 'sb_publishable_AvsQNJqhnXPuYC9BVwGwWA_F3ptp6qT';
+  const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+  const THEME_KEY = 'matlista.theme';
+  const OLD_KEY = 'matlista.v1';
+  const OLD_CODE_KEY = 'matlista.code';
   const TAG_RE = /#([\p{L}\p{N}_-]+)/gu;
-  let state = { items: [] };
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  let user = null;
+  let bootedFor = null;
+  let lists = [];
+  let current = null;
+  let items = [];
+  let members = [];
   let filter = '';
+  let pending = 0;
+  let pendingEmail = '';
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -118,21 +187,18 @@ footer .actions{display:flex;gap:8px;flex-wrap:wrap}
     return n;
   };
 
-  function load() {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (d && Array.isArray(d.items)) {
-        state.items = d.items.filter(i => i && typeof i.text === 'string');
-      }
-    } catch (e) { /* ogiltig data: börja tomt */ }
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c =>
+      (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
   }
 
-  function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (e) {
-      toast('Kunde inte spara i webbläsaren');
-    }
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
   function parse(raw) {
@@ -141,30 +207,290 @@ footer .actions{display:flex;gap:8px;flex-wrap:wrap}
     return { text, tags };
   }
 
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  // ---- Tema ----
+
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('themeBtn').textContent = t === 'dark' ? 'Ljust läge' : 'Mörkt läge';
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(saved || (dark ? 'dark' : 'light'));
+  }
+
+  $('themeBtn').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(THEME_KEY, t);
+    applyTheme(t);
+  };
+
+  // ---- Inloggning ----
+
+  function showLogin(show) {
+    $('login').hidden = !show;
+    $('app').hidden = show;
+    $('logoutBtn').hidden = show;
+  }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('loginEmail').value.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) { toast('Skriv en giltig e-post'); return; }
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) { toast('Kunde inte skicka kod: ' + error.message); return; }
+    pendingEmail = email;
+    $('codeForm').hidden = false;
+    toast('Koden är skickad till ' + email);
+    $('loginCode').focus();
+  });
+
+  $('codeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const token = $('loginCode').value.trim();
+    const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
+    if (error) { toast('Fel eller utgången kod'); return; }
+    $('loginCode').value = '';
+  });
+
+  $('logoutBtn').onclick = async () => {
+    await sb.auth.signOut();
+    toast('Du är utloggad');
+  };
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    user = session ? session.user : null;
+    $('who').textContent = user ? 'Inloggad som ' + user.email : '';
+    if (!user) {
+      bootedFor = null;
+      lists = []; items = []; members = []; current = null;
+      showLogin(true);
+      renderTabs(); render();
+      return;
+    }
+    showLogin(false);
+    if (bootedFor !== user.id) {
+      bootedFor = user.id;
+      boot();
+    }
+  });
+
+  // ---- Listor (flikar) ----
+
+  function currentList() {
+    return lists.find(l => l.id === current) || null;
+  }
+
+  function isOwner() {
+    const l = currentList();
+    return !!(l && user && l.owner_id === user.id);
+  }
+
+  async function boot() {
+    await loadLists();
+    await migrateLocal();
+  }
+
+  async function loadLists() {
+    const { data, error } = await sb.from('lists').select('id,name,owner_id,shared').order('created_at');
+    if (error) { toast('Kunde inte hämta listor'); return; }
+    lists = data || [];
+    if (!lists.length) {
+      const { data: created, error: e2 } = await sb.from('lists').insert({ name: 'Min lista' }).select().single();
+      if (e2) { toast('Kunde inte skapa listan'); return; }
+      lists = [created];
+    }
+    if (!lists.some(l => l.id === current)) current = lists[0].id;
+    renderTabs();
+    await loadItems();
+    await loadMembers();
+  }
+
+  function selectList(id) {
+    current = id;
+    filter = '';
+    renderTabs();
+    loadItems();
+    loadMembers();
+  }
+
+  function renderTabs() {
+    const bar = $('tabs');
+    bar.replaceChildren();
+    lists.forEach(l => {
+      const b = el('button', 'tab', l.name);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(l.id === current));
+      b.onclick = () => selectList(l.id);
+      bar.append(b);
+    });
+    const add = el('button', 'tab', '+ Ny lista');
+    add.type = 'button';
+    add.onclick = newList;
+    bar.append(add);
+
+    const owner = isOwner();
+    $('renameBtn').disabled = !owner;
+    $('deleteListBtn').disabled = !owner;
+    $('shareBtn').disabled = !current;
+  }
+
+  async function newList() {
+    const name = prompt('Namn på den nya listan');
+    if (!name || !name.trim()) return;
+    const { data, error } = await sb.from('lists').insert({ name: name.trim().slice(0, 60) }).select().single();
+    if (error) { toast('Kunde inte skapa listan'); return; }
+    lists.push(data);
+    selectList(data.id);
+  }
+
+  $('renameBtn').onclick = async () => {
+    const l = currentList();
+    if (!l || !isOwner()) return;
+    const name = prompt('Nytt namn', l.name);
+    if (!name || !name.trim()) return;
+    const { error } = await sb.from('lists').update({ name: name.trim().slice(0, 60) }).eq('id', l.id);
+    if (error) { toast('Kunde inte byta namn'); return; }
+    l.name = name.trim().slice(0, 60);
+    renderTabs();
+  };
+
+  // ---- Klistra in lista ----
+
+  // Punkt mellan två siffror (1.5 l) är inte en avdelare. Den skyddas först.
+  function parseList(raw) {
+    return raw
+      .replace(/(\d)\.(?=\d)/g, '$1\u0001')
+      .split(/[,\n:;.]/)
+      .map(part => part.replace(/\u0001/g, '.').replace(/^[\s\-–•*]+/, '').trim())
+      .filter(part => part && !/^[\d\s.)\-–•*]+$/.test(part))
+      .map(part => parse(part))
+      .filter(p => p.text);
+  }
+
+  function updatePasteHint() {
+    const n = parseList($('pasteText').value).length;
+    $('pasteHint').textContent = n ? n + ' varor hittades' : 'Inga varor än';
+  }
+
+  $('pasteBtn').onclick = () => {
+    if (!current) { toast('Skapa en lista först'); return; }
+    $('pastePanel').hidden = false;
+    updatePasteHint();
+    $('pasteText').focus();
+  };
+
+  $('closePaste').onclick = () => { $('pastePanel').hidden = true; };
+  $('pasteCancel').onclick = () => { $('pastePanel').hidden = true; };
+  $('pasteText').addEventListener('input', updatePasteHint);
+
+  $('pasteAdd').onclick = () => {
+    if (!current) return;
+    const parsed = parseList($('pasteText').value);
+    if (!parsed.length) { toast('Inga varor att lägga till'); return; }
+
+    const sig = (text, tags) => text.toLowerCase() + '|' + tags.slice().sort().join(',');
+    const seen = new Set(items.map(i => sig(i.text, i.tags || [])));
+    const fresh = [];
+    parsed.forEach(p => {
+      const k = sig(p.text, p.tags);
+      if (seen.has(k)) return;
+      seen.add(k);
+      fresh.push({ id: uuid(), text: p.text.slice(0, 200), tags: p.tags, done: false });
+    });
+    if (!fresh.length) { toast('Varorna finns redan i listan'); return; }
+
+    items = [...fresh, ...items];
+    filter = '';
+    $('pasteText').value = '';
+    $('pastePanel').hidden = true;
+    render();
+    toast(fresh.length + ' varor tillagda');
+
+    // Tidsstämplar så att den första varan hamnar överst.
+    const base = Date.now();
+    const listId = current;
+    const rows = fresh.map((f, idx) => ({
+      id: f.id,
+      list_id: listId,
+      text: f.text,
+      tags: f.tags,
+      done: false,
+      created_at: new Date(base - idx * 1000).toISOString()
+    }));
+    write(() => sb.from('items').insert(rows));
+  };
+
+  $('deleteListBtn').onclick = async () => {
+    const l = currentList();
+    if (!l || !isOwner()) return;
+    if (!confirm('Ta bort listan "' + l.name + '" med alla varor? Det går inte att ångra.')) return;
+    const { error } = await sb.from('lists').delete().eq('id', l.id);
+    if (error) { toast('Kunde inte ta bort listan'); return; }
+    current = null;
+    toast('Listan är borttagen');
+    await loadLists();
+  };
+
+  // ---- Varor ----
+
+  async function loadItems() {
+    if (!current) { items = []; render(); return; }
+    const listId = current;
+    const { data, error } = await sb.from('items')
+      .select('id,list_id,text,tags,done')
+      .eq('list_id', listId)
+      .order('created_at', { ascending: false });
+    if (error) { toast('Kunde inte hämta varor'); return; }
+    if (pending > 0 || listId !== current) return;
+    items = (data || []).map(i => ({ id: i.id, text: i.text, tags: i.tags || [], done: !!i.done }));
+    render();
+  }
+
+  async function write(fn) {
+    pending++;
+    try {
+      const { error } = await fn();
+      if (error) throw error;
+    } catch (e) {
+      toast('Kunde inte spara. Försöker hämta listan igen');
+    } finally {
+      pending--;
+    }
+    loadItems();
   }
 
   function allTags() {
     const s = new Set();
-    state.items.forEach(i => (i.tags || []).forEach(t => s.add(t)));
+    items.forEach(i => (i.tags || []).forEach(t => s.add(t)));
     return [...s].sort((a, b) => a.localeCompare(b, 'sv'));
   }
 
+  function toggleItem(item) {
+    item.done = !item.done;
+    render();
+    write(() => sb.from('items').update({ done: item.done, updated_at: new Date().toISOString() }).eq('id', item.id));
+  }
+
   function editItem(item) {
-    const current = [item.text, ...(item.tags || []).map(t => '#' + t)].join(' ');
-    const raw = prompt('Ändra text och taggar (#tagg)', current);
+    const current_ = [item.text, ...(item.tags || []).map(t => '#' + t)].join(' ');
+    const raw = prompt('Ändra text och taggar (#tagg)', current_);
     if (raw == null) return;
     const { text, tags } = parse(raw);
     if (!text) { toast('Texten får inte vara tom'); return; }
     item.text = text;
     item.tags = tags;
-    save();
     render();
+    write(() => sb.from('items').update({ text, tags, updated_at: new Date().toISOString() }).eq('id', item.id));
+  }
+
+  function deleteItem(item) {
+    items = items.filter(i => i !== item);
+    render();
+    toast('Borttagen');
+    write(() => sb.from('items').delete().eq('id', item.id));
   }
 
   function row(item) {
@@ -174,7 +500,7 @@ footer .actions{display:flex;gap:8px;flex-wrap:wrap}
     check.type = 'button';
     check.setAttribute('aria-pressed', String(!!item.done));
     check.setAttribute('aria-label', item.done ? 'Markera som ej köpt' : 'Markera som klar');
-    check.onclick = () => { item.done = !item.done; save(); render(); };
+    check.onclick = () => toggleItem(item);
 
     const body = el('div', 'body');
     const txt = el('button', 'text', item.text);
@@ -197,10 +523,7 @@ footer .actions{display:flex;gap:8px;flex-wrap:wrap}
     const del = el('button', 'icon del', '×');
     del.type = 'button';
     del.setAttribute('aria-label', 'Ta bort ' + item.text);
-    del.onclick = () => {
-      state.items = state.items.filter(i => i !== item);
-      save(); render(); toast('Borttagen');
-    };
+    del.onclick = () => deleteItem(item);
 
     li.append(check, body, del);
     return li;
@@ -221,188 +544,191 @@ footer .actions{display:flex;gap:8px;flex-wrap:wrap}
     };
     fbar.hidden = tags.length === 0;
     if (tags.length) {
-      fbar.append(mk('Alla (' + state.items.length + ')', ''));
+      fbar.append(mk('Alla (' + items.length + ')', ''));
       tags.forEach(t => fbar.append(mk('#' + t, t)));
     }
 
     const list = $('list');
     list.replaceChildren();
-    const visible = state.items
+    const visible = items
       .filter(i => !filter || (i.tags || []).includes(filter))
       .sort((a, b) => Number(!!a.done) - Number(!!b.done));
     visible.forEach(item => list.append(row(item)));
 
     const empty = $('empty');
-    empty.hidden = visible.length > 0;
+    empty.hidden = visible.length > 0 || !user;
     if (!visible.length) {
-      empty.textContent = state.items.length
-        ? 'Inga varor med den taggen.'
-        : 'Listan är tom. Skriv något ovan.';
+      empty.textContent = items.length ? 'Inga varor med den taggen.' : 'Listan är tom. Skriv något ovan.';
     }
 
-    const done = state.items.filter(i => i.done).length;
-    $('count').textContent = (state.items.length - done) + ' kvar · ' + done + ' klara';
+    const done = items.filter(i => i.done).length;
+    $('count').textContent = (items.length - done) + ' kvar · ' + done + ' klara';
     $('clearDone').disabled = !done;
-    $('clearAll').disabled = !state.items.length;
+    $('clearAll').disabled = !items.length;
   }
 
   $('addForm').addEventListener('submit', e => {
     e.preventDefault();
+    if (!current) { toast('Skapa en lista först'); return; }
     const input = $('newItem');
     const { text, tags } = parse(input.value);
     if (!text) { toast('Skriv något först'); input.focus(); return; }
-    state.items.unshift({
-      id: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
-      text, tags, done: false, created: Date.now()
-    });
+    const item = { id: uuid(), text, tags, done: false };
+    items.unshift(item);
     if (filter && !tags.includes(filter)) filter = '';
-    save();
     input.value = '';
     render();
+    const listId = current;
+    write(() => sb.from('items').insert({ id: item.id, list_id: listId, text, tags, done: false }));
   });
 
   $('clearDone').onclick = () => {
-    const n = state.items.filter(i => i.done).length;
+    const n = items.filter(i => i.done).length;
     if (!n || !confirm('Ta bort ' + n + ' klara varor?')) return;
-    state.items = state.items.filter(i => !i.done);
-    save(); render(); toast('Klara varor borttagna');
+    items = items.filter(i => !i.done);
+    render();
+    toast('Klara varor borttagna');
+    write(() => sb.from('items').delete().eq('list_id', current).eq('done', true));
   };
 
   $('clearAll').onclick = () => {
-    if (!state.items.length || !confirm('Töm hela listan? Det går inte att ångra.')) return;
-    state.items = [];
+    if (!items.length || !confirm('Töm hela listan? Det går inte att ångra.')) return;
+    items = [];
     filter = '';
-    save(); render(); toast('Listan är tömd');
+    render();
+    toast('Listan är tömd');
+    write(() => sb.from('items').delete().eq('list_id', current));
   };
 
-  window.addEventListener('storage', e => {
-    if (e.key === KEY) { load(); render(); }
-  });
+  // ---- Delning ----
 
-  // ---- Delning (ingen server: listan lagras i länkens #-del) ----
-  let incoming = [];
-
-  function b64url(s) {
-    const bytes = new TextEncoder().encode(s);
-    let bin = '';
-    bytes.forEach(b => bin += String.fromCharCode(b));
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  async function loadMembers() {
+    if (!current) { members = []; renderShare(); return; }
+    const listId = current;
+    const { data, error } = await sb.from('list_members').select('email').eq('list_id', listId);
+    if (error) return;
+    if (listId !== current) return;
+    members = (data || []).map(m => m.email);
+    renderShare();
   }
 
-  function fromB64url(s) {
-    s = s.replace(/-/g, '+').replace(/_/g, '/');
-    while (s.length % 4) s += '=';
-    const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
+  function renderShare() {
+    const l = currentList();
+    const owner = isOwner();
+    const sw = $('shareSwitch');
+    sw.setAttribute('aria-checked', String(!!(l && l.shared)));
+    sw.textContent = l && l.shared ? 'På' : 'Av';
+    sw.disabled = !owner;
+
+    $('addMemberForm').hidden = !(owner && l && l.shared);
+
+    const note = $('shareNote');
+    if (!owner) note.textContent = 'Den här listan är delad med dig. Bara ägaren kan ändra delningen.';
+    else if (!l || !l.shared) note.textContent = 'Slå på delning för att lägga till personer.';
+    else note.textContent = 'Personer i listan kan läsa och ändra varorna.';
+
+    const ul = $('memberList');
+    ul.replaceChildren();
+    members.forEach(email => {
+      const li = el('li', '', email);
+      if (owner) {
+        const rm = el('button', 'icon del', '×');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', 'Ta bort ' + email);
+        rm.onclick = () => removeMember(email);
+        li.append(rm);
+      }
+      ul.append(li);
+    });
+    $('memberEmpty').hidden = true;
+    if (l && l.shared && owner && !members.length) {
+      $('memberEmpty').hidden = false;
+      $('memberEmpty').textContent = 'Ingen är tillagd ännu.';
+    }
   }
 
-  function sharedItems() {
-    return state.items.filter(i => !i.done);
-  }
-
-  function shareText() {
-    const lines = sharedItems().map(i => '- ' + i.text + (i.tags && i.tags.length ? ' ' + i.tags.map(t => '#' + t).join(' ') : ''));
-    return 'Matlista\n' + (lines.length ? lines.join('\n') : '(inga varor kvar)');
-  }
-
-  function shareLink() {
-    const payload = JSON.stringify({ v: 1, i: sharedItems().map(i => [i.text, i.tags || []]) });
-    return location.origin + location.pathname + '#l=' + b64url(payload);
-  }
-
-  function openSharePanel() {
-    $('incomingPanel').hidden = true;
-    $('linkOut').hidden = true;
+  $('shareBtn').onclick = () => {
+    renderShare();
     $('sharePanel').hidden = false;
     $('sharePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  $('shareBtn').onclick = openSharePanel;
+  };
   $('closeShare').onclick = () => { $('sharePanel').hidden = true; };
 
-  $('shareText').onclick = async () => {
-    const txt = shareText();
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Matlista', text: txt }); return; }
-      catch (e) { if (e.name === 'AbortError') return; }
+  $('shareSwitch').onclick = async () => {
+    const l = currentList();
+    if (!l || !isOwner()) return;
+    const on = !l.shared;
+    if (!on && members.length && !confirm('Stäng av delningen? Alla som är tillagda tas bort.')) return;
+    const { error } = await sb.from('lists').update({ shared: on }).eq('id', l.id);
+    if (error) { toast('Kunde inte ändra delningen'); return; }
+    if (!on) {
+      const { error: e2 } = await sb.from('list_members').delete().eq('list_id', l.id);
+      if (e2) toast('Kunde inte ta bort medlemmar');
     }
-    try {
-      await navigator.clipboard.writeText(txt);
-      toast('Listan är kopierad');
-    } catch (e) {
-      toast('Kunde inte dela');
-    }
+    l.shared = on;
+    await loadMembers();
+    renderShare();
   };
 
-  $('copyLink').onclick = async () => {
-    const url = shareLink();
-    const out = $('linkOut');
-    out.value = url;
-    out.hidden = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast('Länken är kopierad');
-    } catch (e) {
-      out.select();
-      toast('Markera och kopiera länken');
-    }
-  };
-
-  function checkIncoming() {
-    const m = location.hash.match(/^#l=([A-Za-z0-9_-]+)$/);
-    if (!m) return;
-    let data;
-    try {
-      data = JSON.parse(fromB64url(m[1]));
-    } catch (e) {
-      toast('Ogiltig delningslänk');
-      history.replaceState(null, '', location.pathname + location.search);
+  $('addMemberForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const l = currentList();
+    if (!l || !isOwner()) return;
+    const input = $('memberEmail');
+    const email = input.value.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) { toast('Skriv en giltig e-post'); return; }
+    if (user && email === user.email.toLowerCase()) { toast('Det är din egen e-post'); return; }
+    const { error } = await sb.from('list_members').insert({ list_id: l.id, email });
+    if (error) {
+      toast(error.code === '23505' ? 'Redan tillagd' : 'Kunde inte lägga till');
       return;
     }
-    incoming = (Array.isArray(data.i) ? data.i : [])
-      .filter(x => Array.isArray(x) && typeof x[0] === 'string')
-      .slice(0, 500)
-      .map(([t, g]) => ({
-        text: t.slice(0, 200),
-        tags: Array.isArray(g) ? g.filter(s => typeof s === 'string').map(s => s.slice(0, 40).toLowerCase()) : []
+    input.value = '';
+    toast(email + ' är tillagd');
+    await loadMembers();
+  });
+
+  async function removeMember(email) {
+    const l = currentList();
+    if (!l || !isOwner()) return;
+    const { error } = await sb.from('list_members').delete().eq('list_id', l.id).eq('email', email);
+    if (error) { toast('Kunde inte ta bort'); return; }
+    await loadMembers();
+  }
+
+  // ---- Flytta gamla lokala varor (från versionen utan konto) ----
+
+  async function migrateLocal() {
+    localStorage.removeItem(OLD_CODE_KEY);
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) { old = null; }
+    if (!old || !Array.isArray(old.items) || !old.items.length) return;
+    if (items.length) { localStorage.removeItem(OLD_KEY); return; }
+    const rows = old.items
+      .filter(i => i && typeof i.text === 'string')
+      .map(i => ({
+        id: uuid(),
+        list_id: current,
+        text: i.text.slice(0, 200),
+        tags: Array.isArray(i.tags) ? i.tags.map(String) : [],
+        done: !!i.done
       }));
-    $('inText').textContent = incoming.length
-      ? incoming.length + ' varor. Dubbletter hoppas över.'
-      : 'Listan är tom.';
-    $('sharePanel').hidden = true;
-    $('incomingPanel').hidden = false;
+    if (!rows.length) { localStorage.removeItem(OLD_KEY); return; }
+    const { error } = await sb.from('items').insert(rows);
+    if (error) { toast('Kunde inte flytta de lokala varorna'); return; }
+    localStorage.removeItem(OLD_KEY);
+    toast('Dina lokala varor flyttades till ' + (currentList() ? currentList().name : 'listan'));
+    loadItems();
   }
 
-  function closeIncoming() {
-    $('incomingPanel').hidden = true;
-    incoming = [];
-    history.replaceState(null, '', location.pathname + location.search);
-  }
+  // ---- Start ----
 
-  $('importNo').onclick = closeIncoming;
-
-  $('importYes').onclick = () => {
-    const key = i => i.text.toLowerCase() + '|' + (i.tags || []).slice().sort().join(',');
-    const have = new Set(state.items.map(key));
-    let added = 0;
-    incoming.forEach(x => {
-      if (!x.text || have.has(key(x))) return;
-      have.add(key(x));
-      state.items.unshift({
-        id: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
-        text: x.text, tags: x.tags, done: false, created: Date.now()
-      });
-      added++;
-    });
-    save();
-    closeIncoming();
-    render();
-    toast(added + ' varor tillagda');
-  };
-
-  load();
+  initTheme();
   render();
-  checkIncoming();
+  setInterval(() => { if (user && !document.hidden) loadItems(); }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (user && !document.hidden) { loadItems(); loadMembers(); }
+  });
 })();
 </script>
 </body>
