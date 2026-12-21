@@ -77,7 +77,7 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
   </header>
   <p class="who" id="who"></p>
 
-  <section class="panel" id="login" hidden aria-labelledby="loginTitle">
+  <section class="panel" id="login" aria-labelledby="loginTitle">
     <h2 id="loginTitle">Logga in</h2>
     <p class="muted">Vi skickar en kod till din e-post. Inget lösenord behövs.</p>
     <form id="loginForm">
@@ -151,7 +151,8 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
       <p class="muted">Personen ser listan när hen loggar in med samma e-post.</p>
     </section>
 
-    <p class="hint">Varor synkas automatiskt mellan alla som har tillgång till listan. Skriv #tagg i texten för att tagga. Tryck på en tagg för att filtrera. Tryck på texten för att ändra den.</p>
+    <p class="hint">Version 3</p>
+  <p class="hint">Varor synkas automatiskt mellan alla som har tillgång till listan. Skriv #tagg i texten för att tagga. Tryck på en tagg för att filtrera. Tryck på texten för att ändra den.</p>
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -159,6 +160,12 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
+  if (!window.supabase) {
+    document.getElementById('login').hidden = false;
+    document.getElementById('toast').textContent = 'Kunde inte ladda inloggningen. Kontrollera internet och ladda om sidan.';
+    document.getElementById('toast').classList.add('show');
+    return;
+  }
   const SB_URL = 'https://lyyqxwzercwnnppslemn.supabase.co';
   const SB_KEY = 'sb_publishable_AvsQNJqhnXPuYC9BVwGwWA_F3ptp6qT';
   const sb = window.supabase.createClient(SB_URL, SB_KEY);
@@ -178,6 +185,7 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
   let filter = '';
   let pending = 0;
   let pendingEmail = '';
+  let authSeen = false;
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -260,6 +268,7 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
   };
 
   sb.auth.onAuthStateChange((_event, session) => {
+    authSeen = true;
     user = session ? session.user : null;
     $('who').textContent = user ? 'Inloggad som ' + user.email : '';
     if (!user) {
@@ -725,6 +734,8 @@ textarea{width:100%;min-height:140px;padding:12px 14px;border:2px solid var(--li
 
   initTheme();
   render();
+  // Om inget auth-svar kommer inom 3 sekunder visas inloggningen ändå.
+  setTimeout(() => { if (!authSeen) showLogin(true); }, 3000);
   setInterval(() => { if (user && !document.hidden) loadItems(); }, 5000);
   document.addEventListener('visibilitychange', () => {
     if (user && !document.hidden) { loadItems(); loadMembers(); }
