@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matlista</title>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matlista">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#fff;--fg:#000;--muted:#333;--line:#000;--soft:#eee;--focus:#0040ff;--danger:#b00020}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--muted:#d6d6d6;--line:#fff;--soft:#1c1c1c;--focus:#8ab4ff;--danger:#ff6b6b}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:28px;margin:8px 0 16px;font-weight:700;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:2px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.primary{background:var(--fg);color:var(--bg);font-weight:700}
+form{display:flex;gap:8px;margin-bottom:16px}
+input[type=text]{flex:1;min-width:0;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+input::placeholder{color:var(--muted);opacity:1}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters[hidden]{display:none}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
+ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--line)}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px solid var(--line)}
+.check{flex:0 0 auto;width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;font-weight:700}
+.check[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.body{flex:1;min-width:0}
+.text{display:block;width:100%;min-height:0;padding:0;border:0;border-radius:0;font-size:17px;text-align:left;overflow-wrap:anywhere}
+li.done .text{text-decoration:line-through;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{min-height:28px;padding:0 8px;border:0;border-radius:6px;background:var(--soft);font-size:13px;font-weight:600}
+.icon{width:44px;padding:0;font-size:22px;line-height:1}
+.del{color:var(--danger);border-color:var(--danger)}
+.empty{padding:32px 8px;text-align:center;color:var(--muted)}
+.empty[hidden]{display:none}
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:20px 0;font-size:15px;color:var(--muted)}
+footer .actions{display:flex;gap:8px;flex-wrap:wrap}
+.hint{margin-top:24px;font-size:13px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <h1>Matlista</h1>
+
+  <form id="addForm" autocomplete="off">
+    <input id="newItem" type="text" placeholder="T.ex. Mjölk #mejeri" aria-label="Ny vara, använd #tagg för taggar" maxlength="200" enterkeyhint="done">
+    <button class="primary" type="submit">Lägg till</button>
+  </form>
+
+  <div class="filters" id="filters" role="group" aria-label="Filtrera på tagg" hidden></div>
+
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden></div>
+
+  <footer>
+    <span id="count"></span>
+    <div class="actions">
+      <button id="clearDone" type="button">Rensa klara</button>
+      <button id="clearAll" type="button" class="del">Töm listan</button>
+    </div>
+  </footer>
+
+  <p class="hint">Sparas i den här webbläsaren tills du tar bort varor. Skriv #tagg i texten för att tagga, t.ex. #frukt #middag. Tryck på en tagg för att filtrera. Tryck på texten för att ändra den.</p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = 'matlista.v1';
+  const TAG_RE = /#([\p{L}\p{N}_-]+)/gu;
+  let state = { items: [] };
+  let filter = '';
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && Array.isArray(d.items)) {
+        state.items = d.items.filter(i => i && typeof i.text === 'string');
+      }
+    } catch (e) { /* ogiltig data: börja tomt */ }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      toast('Kunde inte spara i webbläsaren');
+    }
+  }
+
+  function parse(raw) {
+    const tags = [...new Set([...raw.matchAll(TAG_RE)].map(m => m[1].toLowerCase()))];
+    const text = raw.replace(TAG_RE, ' ').replace(/\s+/g, ' ').trim();
+    return { text, tags };
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function allTags() {
+    const s = new Set();
+    state.items.forEach(i => (i.tags || []).forEach(t => s.add(t)));
+    return [...s].sort((a, b) => a.localeCompare(b, 'sv'));
+  }
+
+  function editItem(item) {
+    const current = [item.text, ...(item.tags || []).map(t => '#' + t)].join(' ');
+    const raw = prompt('Ändra text och taggar (#tagg)', current);
+    if (raw == null) return;
+    const { text, tags } = parse(raw);
+    if (!text) { toast('Texten får inte vara tom'); return; }
+    item.text = text;
+    item.tags = tags;
+    save();
+    render();
+  }
+
+  function row(item) {
+    const li = el('li', item.done ? 'done' : '');
+
+    const check = el('button', 'check', item.done ? '✓' : '');
+    check.type = 'button';
+    check.setAttribute('aria-pressed', String(!!item.done));
+    check.setAttribute('aria-label', item.done ? 'Markera som ej köpt' : 'Markera som klar');
+    check.onclick = () => { item.done = !item.done; save(); render(); };
+
+    const body = el('div', 'body');
+    const txt = el('button', 'text', item.text);
+    txt.type = 'button';
+    txt.onclick = () => editItem(item);
+    body.append(txt);
+
+    if (item.tags && item.tags.length) {
+      const tg = el('div', 'tags');
+      item.tags.forEach(t => {
+        const b = el('button', 'tag', '#' + t);
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Filtrera på #' + t);
+        b.onclick = () => { filter = t; render(); };
+        tg.append(b);
+      });
+      body.append(tg);
+    }
+
+    const del = el('button', 'icon del', '×');
+    del.type = 'button';
+    del.setAttribute('aria-label', 'Ta bort ' + item.text);
+    del.onclick = () => {
+      state.items = state.items.filter(i => i !== item);
+      save(); render(); toast('Borttagen');
+    };
+
+    li.append(check, body, del);
+    return li;
+  }
+
+  function render() {
+    const tags = allTags();
+    if (filter && !tags.includes(filter)) filter = '';
+
+    const fbar = $('filters');
+    fbar.replaceChildren();
+    const mk = (label, val) => {
+      const b = el('button', 'chip', label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(filter === val));
+      b.onclick = () => { filter = val; render(); };
+      return b;
+    };
+    fbar.hidden = tags.length === 0;
+    if (tags.length) {
+      fbar.append(mk('Alla (' + state.items.length + ')', ''));
+      tags.forEach(t => fbar.append(mk('#' + t, t)));
+    }
+
+    const list = $('list');
+    list.replaceChildren();
+    const visible = state.items
+      .filter(i => !filter || (i.tags || []).includes(filter))
+      .sort((a, b) => Number(!!a.done) - Number(!!b.done));
+    visible.forEach(item => list.append(row(item)));
+
+    const empty = $('empty');
+    empty.hidden = visible.length > 0;
+    if (!visible.length) {
+      empty.textContent = state.items.length
+        ? 'Inga varor med den taggen.'
+        : 'Listan är tom. Skriv något ovan.';
+    }
+
+    const done = state.items.filter(i => i.done).length;
+    $('count').textContent = (state.items.length - done) + ' kvar · ' + done + ' klara';
+    $('clearDone').disabled = !done;
+    $('clearAll').disabled = !state.items.length;
+  }
+
+  $('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('newItem');
+    const { text, tags } = parse(input.value);
+    if (!text) { toast('Skriv något först'); input.focus(); return; }
+    state.items.unshift({
+      id: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+      text, tags, done: false, created: Date.now()
+    });
+    if (filter && !tags.includes(filter)) filter = '';
+    save();
+    input.value = '';
+    render();
+  });
+
+  $('clearDone').onclick = () => {
+    const n = state.items.filter(i => i.done).length;
+    if (!n || !confirm('Ta bort ' + n + ' klara varor?')) return;
+    state.items = state.items.filter(i => !i.done);
+    save(); render(); toast('Klara varor borttagna');
+  };
+
+  $('clearAll').onclick = () => {
+    if (!state.items.length || !confirm('Töm hela listan? Det går inte att ångra.')) return;
+    state.items = [];
+    filter = '';
+    save(); render(); toast('Listan är tömd');
+  };
+
+  window.addEventListener('storage', e => {
+    if (e.key === KEY) { load(); render(); }
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
